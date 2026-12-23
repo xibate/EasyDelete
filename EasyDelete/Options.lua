@@ -22,6 +22,7 @@ end
 local choosers = {}
 
 function ns:SetStyle(style)
+    EasyDeleteDB = EasyDeleteDB or {}
     EasyDeleteDB.style = style
     if style == 'classic' then
         ns:CancelDialog()

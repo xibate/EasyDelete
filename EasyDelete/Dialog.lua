@@ -216,7 +216,8 @@ local function Paint(item, quest)
     end
     dialog.details:SetText(table.concat(details, "  ·  "))
     dialog.warning:SetShown(quest and true or false)
-    local warning = quest and (dialog.warning:GetStringHeight() or 14) + 10 or 0
+    local warningHeight = quest and dialog.warning:GetStringHeight() or 0
+    local warning = quest and ((warningHeight and warningHeight > 0 and warningHeight or 14) + 10) or 0
     dialog:SetHeight(42 + ICON + warning + 14 + FOOTER)
 end
 
