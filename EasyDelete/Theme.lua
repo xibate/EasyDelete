@@ -18,7 +18,7 @@ local theme = {
 }
 ns.theme = theme
 
-local DEFAULT_FONT = "Fonts\\FRIZQT__.TTF"
+local DEFAULT_FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 
 function ns:GetAccent()
     return theme.accent[1], theme.accent[2], theme.accent[3]

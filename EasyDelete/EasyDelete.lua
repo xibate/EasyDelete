@@ -27,7 +27,7 @@ end
 local lastEvent
 
 local function FreshEvent()
-    return lastEvent and lastEvent.time == GetTime() and lastEvent or nil
+    return lastEvent and (GetTime() - lastEvent.time) <= 0.1 and lastEvent or nil
 end
 
 local function PopupEditBox(popup)
@@ -38,6 +38,7 @@ end
 --typing DELETE, so it reads like the game's popup for common items, and the buttons move up into the text box's place.
 --question is that shorter text, by default the game's own for the popup (DELETE_ITEM for DELETE_GOOD_ITEM)
 local links = {}
+local savedButtonPoints = {}
 local function EasePopup(which, item, question)
     local popup = StaticPopup_FindVisible and StaticPopup_FindVisible(which)
     if not popup then
@@ -55,6 +56,25 @@ local function EasePopup(which, item, question)
     question = question or _G[(which:gsub("_GOOD", ""))]
     local text, buttons = popup.Text, popup.ButtonContainer
     if text and buttons and item and type(question) == 'string' then
+        if not savedButtonPoints[popup] then
+            local points = {}
+            for i = 1, buttons:GetNumPoints() do
+                points[i] = { buttons:GetPoint(i) }
+            end
+            savedButtonPoints[popup] = points
+            popup:HookScript("OnHide", function()
+                local orig = savedButtonPoints[popup]
+                if orig and #orig > 0 then
+                    buttons:ClearAllPoints()
+                    for _, pt in ipairs(orig) do
+                        buttons:SetPoint(unpack(pt))
+                    end
+                    if popup.Layout then
+                        popup:Layout()
+                    end
+                end
+            end)
+        end
         text:SetFormattedText(question, item)
         --The game's own spacing between the text and the buttons
         buttons:ClearAllPoints()
@@ -71,15 +91,20 @@ local function EasePopup(which, item, question)
     local link = links[popup]
     if not link then
         link = popup:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        link:SetWordWrap(true)
+        link:SetJustifyH("CENTER")
         popup:HookScript("OnHide", function() link:Hide() end)
         links[popup] = link
     end
+    local maxWidth = (popup:GetWidth() or 320) - 48
+    link:SetWidth(maxWidth > 100 and maxWidth or 260)
     link:ClearAllPoints()
     link:SetPoint("CENTER", editBox)
     link:SetText(item or "")
     link:Show()
 end
 
+local dialogQuest = false
 --Runs after the game shows any popup. A delete popup is swapped for the dialog, or made easy
 local function OnPopupShown(which, itemName)
     local quest = DELETE_POPUPS[which]
@@ -99,7 +124,8 @@ local function OnPopupShown(which, itemName)
     end
     if UseDialog() then
         local event = FreshEvent()
-        if ns:ShowDialog(itemName, event and event.quality, quest or (event and event.questWarn == 1)) then
+        dialogQuest = quest or (event and event.questWarn == 1) or false
+        if ns:ShowDialog(itemName, event and event.quality, dialogQuest or nil) then
             StaticPopup_Hide(which)
         end
     else
@@ -160,7 +186,8 @@ addon:SetScript("OnEvent", function(_, event, ...)
         local itemName, quality, _, questWarn = ...
         lastEvent = { time = GetTime(), quality = quality, questWarn = questWarn }
         if ns:IsDialogShown() and not ns:GetDialog().preview then
-            ns:ShowDialog(itemName, quality, questWarn == 1 or nil)
+            dialogQuest = dialogQuest or (questWarn == 1)
+            ns:ShowDialog(itemName, quality, dialogQuest or nil)
         end
     elseif event == "PLAYER_REGEN_DISABLED" then
         --The game restricts addons in combat, so the dialog isn't used there and the item goes back
